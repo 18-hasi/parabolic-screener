@@ -15,6 +15,11 @@ st.set_page_config(
 st.title("日本株 パラボリック陽転スクリーナー")
 
 st.write("パラボリックSAR陽転 + MACD上向き + 60日移動平均線上 を満たす銘柄を抽出します。")
+st.sidebar.header("抽出条件")
+
+use_psar = st.sidebar.checkbox("パラボリック陽転", value=True)
+use_macd = st.sidebar.checkbox("MACD > シグナル", value=True)
+use_ma60 = st.sidebar.checkbox("終値 > 60日移動平均", value=True)
 
 
 @st.cache_data
@@ -30,7 +35,7 @@ def load_stocks():
     return stocks
 
 
-def screen_stocks(stocks):
+def screen_stocks(stocks, use_psar, use_macd, use_ma60):
     results = []
     progress_bar = st.progress(0)
     status_text = st.empty()
@@ -77,12 +82,18 @@ def screen_stocks(stocks):
             yesterday = data.iloc[-2]
             today = data.iloc[-1]
 
-            if (
-                yesterday["Close"] < yesterday["PSAR"]
-                and today["Close"] > today["PSAR"]
-                and today["MACD"] > today["MACD_signal"]
-                and today["Close"] > today["MA60"]
-            ):
+            condition = True
+
+            if use_psar:
+                condition = condition and yesterday["Close"] < yesterday["PSAR"] and today["Close"] > today["PSAR"]
+
+            if use_macd:
+                condition = condition and today["MACD"] > today["MACD_signal"]
+
+            if use_ma60:
+                condition = condition and today["Close"] > today["MA60"]
+
+            if condition:
                 results.append({
                     "銘柄コード": ticker,
                     "銘柄名": name,
@@ -119,7 +130,7 @@ else:
 st.write(f"対象銘柄数：{len(target_stocks)}")
 
 if st.button("スクリーニング開始"):
-    df = screen_stocks(target_stocks)
+    df = screen_stocks(target_stocks, use_psar, use_macd, use_ma60)
 
     st.subheader("結果")
     st.write(f"陽転銘柄数：{len(df)}")
